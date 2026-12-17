@@ -8,7 +8,11 @@ edition = "2021"
 # default-features off: everything here is local repo access — the ssh/https
 # transports would link Homebrew's OpenSSL, which the signed app bundle
 # cannot load (and which doesn't exist on end-user machines).
-git2 = { version = "0.20", default-features = false }
+# unstable-sha256: builds libgit2 with SHA-256 object support; without it a
+# repository made with `git init --object-format=sha256` cannot be opened.
+# Every crate here that depends on git2 must turn it on: Cargo enables it on
+# the one libgit2-sys they share.
+git2 = { version = "0.21", default-features = false, features = ["unstable-sha256"] }
 rusqlite = { version = "0.40.1", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 # Decodes `prologue import-replies --base64` payloads (remote agents).

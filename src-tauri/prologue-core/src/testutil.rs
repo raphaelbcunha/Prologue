@@ -1,5 +1,5 @@
 use git2::build::CheckoutBuilder;
-use git2::{Commit, Oid, Repository, RepositoryInitOptions, Signature};
+use git2::{Commit, ObjectFormat, Oid, Repository, RepositoryInitOptions, Signature};
 use rusqlite::Connection;
 use std::fs;
 use std::path::Path;
@@ -28,11 +28,26 @@ impl FixtureRepo {
         Self::with_initial_head("main")
     }
 
+    /// A repository whose objects are named by SHA-256 (64 hex digits)
+    /// instead of SHA-1, as `git init --object-format=sha256` creates.
+    pub fn sha256() -> Self {
+        Self::init("main", ObjectFormat::Sha256)
+    }
+
     /// The standard review fixture shared by the review/comment/export/show
     /// tests: main has a 10-line code.txt (`alpha 1`…`alpha 10`) plus d.txt;
     /// feature replaces line 6 with "beta 6a"/"beta 6b" and deletes d.txt.
     pub fn standard_review_fixture() -> Self {
-        let fixture = Self::new();
+        Self::new().with_standard_review()
+    }
+
+    /// [`Self::standard_review_fixture`] in a SHA-256 repository.
+    pub fn sha256_review_fixture() -> Self {
+        Self::sha256().with_standard_review()
+    }
+
+    fn with_standard_review(self) -> Self {
+        let fixture = self;
         let lines: Vec<String> = (1..=10).map(|n| format!("alpha {n}")).collect();
         fixture.write("code.txt", &(lines.join("\n") + "\n"));
         fixture.write("d.txt", "doomed one\ndoomed two\n");
@@ -50,9 +65,13 @@ impl FixtureRepo {
     }
 
     pub fn with_initial_head(branch: &str) -> Self {
+        Self::init(branch, ObjectFormat::Sha1)
+    }
+
+    fn init(branch: &str, format: ObjectFormat) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head(branch);
+        opts.initial_head(branch).object_format(format);
         let repo = Repository::init_opts(dir.path(), &opts).unwrap();
         Self { dir, repo }
     }

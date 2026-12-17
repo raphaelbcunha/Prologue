@@ -66,7 +66,7 @@ pub fn list_branch_commits(
             let author = commit.author().name().unwrap_or_default().to_owned();
             Ok(BranchCommit {
                 sha: commit.id().to_string(),
-                summary: commit.summary().unwrap_or_default().to_owned(),
+                summary: commit.summary().ok().flatten().unwrap_or_default().to_owned(),
                 author,
                 time: commit.time().seconds(),
             })
@@ -121,7 +121,7 @@ pub fn list_branches(repo_path: String) -> Result<BranchList, String> {
     let current = repo
         .head()
         .ok()
-        .and_then(|h| h.shorthand().map(str::to_owned))
+        .and_then(|h| h.shorthand().ok().map(str::to_owned))
         .unwrap_or_else(|| "HEAD".to_owned());
     let default_base = detect_default_base(&local, &remote, &current);
     let uncommitted = has_uncommitted_changes(&repo);
@@ -290,6 +290,24 @@ mod tests {
                 (first.to_string().as_str(), "first on feature"),
             ]
         );
+    }
+
+    #[test]
+    fn a_sha256_repository_opens_and_lists_its_branches_and_commits() {
+        let fixture = FixtureRepo::sha256();
+        fixture.commit_file("a.txt", "1\n", "initial");
+        fixture.create_branch("feature");
+        let tip = fixture.commit_file("a.txt", "2\n", "on feature");
+
+        assert_eq!(open_repo(fixture.path()).unwrap().path, fixture.path());
+        let listed = list_branches(fixture.path()).unwrap();
+        assert_eq!(listed.branches, ["feature", "main"]);
+        assert_eq!(listed.current, "feature");
+
+        let commits = list_branch_commits(&fixture.path(), "main", "feature").unwrap();
+        let shas: Vec<&str> = commits.iter().map(|c| c.sha.as_str()).collect();
+        assert_eq!(shas, [tip.to_string().as_str()]);
+        assert_eq!(shas[0].len(), 64, "a SHA-256 id is 64 hex digits");
     }
 
     #[test]

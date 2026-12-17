@@ -299,7 +299,7 @@ fn stale_reason(repo: &Repository, branch: &str, base_ref: &str) -> Option<Stale
             .graph_descendant_of(base_tip.id(), branch_tip.id())
             .unwrap_or(false);
     let in_progress = || {
-        repo.head().is_ok_and(|h| h.is_branch() && h.shorthand() == Some(branch))
+        repo.head().is_ok_and(|h| h.is_branch() && h.shorthand().ok() == Some(branch))
             && crate::repo::has_uncommitted_changes(repo)
     };
     (merged && !in_progress()).then_some(StaleReason::Merged)

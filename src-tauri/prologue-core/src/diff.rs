@@ -472,10 +472,14 @@ fn file_fingerprint(
     let old_id = delta.old_file().id();
     let mut new_id = delta.new_file().id();
     if new_id.is_zero() && status != FileStatus::Deleted {
+        // Hashed the way the repository names its blobs (SHA-1 or SHA-256),
+        // so the same bytes fingerprint the same once they are committed.
         new_id = new_side_content(repo, head, mode, path)
             .ok()
-            .and_then(|bytes| Oid::hash_object(ObjectType::Blob, &bytes).ok())
-            .unwrap_or_else(Oid::zero);
+            .and_then(|bytes| {
+                Oid::hash_object_ext(ObjectType::Blob, &bytes, repo.object_format()).ok()
+            })
+            .unwrap_or(new_id);
     }
     format!("{old_id}:{new_id}:{:o}", u32::from(delta.new_file().mode()))
 }
@@ -683,7 +687,10 @@ mod tests {
     /// deletes b.txt, renames c.txt; main then drifts with an extra commit
     /// that a three-dot diff must ignore.
     fn branch_fixture() -> FixtureRepo {
-        let fixture = FixtureRepo::new();
+        branch_fixture_in(FixtureRepo::new())
+    }
+
+    fn branch_fixture_in(fixture: FixtureRepo) -> FixtureRepo {
         fixture.write("a.txt", "one\ntwo\nthree\n");
         fixture.write("b.txt", "gone\n");
         fixture.write("c.txt", "same content\nacross the rename\nkept identical\n");
@@ -837,6 +844,34 @@ mod tests {
             file(&all, "a.txt").fingerprint,
             "same bytes must fingerprint identically across modes"
         );
+    }
+
+    #[test]
+    fn a_sha256_repository_diffs_and_fingerprints_like_a_sha1_one() {
+        let fixture = branch_fixture_in(FixtureRepo::sha256());
+        let summary = summary_for(&fixture, DiffMode::Committed);
+        let paths: Vec<&str> = summary.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, vec!["a.txt", "b.txt", "new.txt", "renamed.txt"]);
+        assert_eq!((summary.total_additions, summary.total_deletions), (3, 1));
+        let hunks = get_file_diff(&spec(&fixture, DiffMode::Committed), false, "a.txt").unwrap();
+        assert_eq!(hunks.hunks.len(), 1);
+
+        // A reviewed mark made on uncommitted work survives committing the
+        // same bytes: the working tree is hashed the way the repository
+        // names its blobs.
+        fixture.write("a.txt", "one\ntwo\nthree\nfour\nfive\n");
+        fixture.write("untracked.txt", "draft\n");
+        let uncommitted = summary_for(&fixture, DiffMode::All);
+        fixture.stage(&["a.txt", "untracked.txt"]);
+        fixture.commit("more work");
+        let committed = summary_for(&fixture, DiffMode::Committed);
+        for path in ["a.txt", "untracked.txt"] {
+            assert_eq!(
+                file(&uncommitted, path).fingerprint,
+                file(&committed, path).fingerprint,
+                "{path}"
+            );
+        }
     }
 
     /// The new-side path from a numstat entry; renames render as

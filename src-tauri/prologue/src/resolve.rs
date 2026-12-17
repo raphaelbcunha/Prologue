@@ -47,7 +47,7 @@ pub fn repo_and_branch(start: &Path) -> Result<(PathBuf, String), String> {
     }
     let branch = head
         .shorthand()
-        .ok_or("Cannot read the current branch name")?
+        .map_err(|_| "Cannot read the current branch name")?
         .to_owned();
     Ok((workdir, branch))
 }
