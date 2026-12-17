@@ -28,7 +28,7 @@ const START_COMMAND = 'start-review'
  * running plugin's version with the one its release was built from and offers an update.
  * CI fails a change under amp-plugin/prologue that leaves it unchanged.
  */
-const PLUGIN_VERSION = 6
+const PLUGIN_VERSION = 7
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
  * push to main when PROLOGUE_CHANNEL=main.
@@ -648,7 +648,14 @@ export default async function (amp: PluginAPI) {
 		const url = started.stdout.match(/https?:\/\/\S+/g)?.pop()
 		if (started.code !== 0 || !url) {
 			const logs = await service('logs')
-			const tail = (logs.stdout || started.stderr || started.stdout).trim().split('\n').slice(-5).join('\n')
+			// A server that exits at startup is restarted until systemd gives up, and those restart
+			// lines fill the end of the log: show the server's own last line instead when it left one.
+			const reason = logs.stdout
+				.split('\n')
+				.filter((line) => line.includes('prologue-server: '))
+				.pop()
+				?.replace(/^.*?(?=prologue-server: )/, '')
+			const tail = reason ?? (logs.stdout || started.stderr || started.stdout).trim().split('\n').slice(-5).join('\n')
 			if (ui) await ui.notify(`Prologue didn’t start.\n${tail}`)
 			else log(`Prologue didn’t start: ${tail}`)
 			return undefined
