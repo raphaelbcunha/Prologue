@@ -1,4 +1,10 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type {
   DiffSummary,
   FileReviewState,
@@ -11,12 +17,14 @@ import {
   dirName,
   dirsInDir,
   dirTotals,
+  filesInDir,
   toggleCollapsed,
   type FileTreeDir,
 } from "../diff/fileTree";
 import type { ResolvedGuideSection } from "../diff/guideOrder";
 import { splitInlineCode } from "../diff/inlineCode";
 import { Chevron } from "./Chevron";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { useCopyPath } from "./useCopyPath";
 import { Toast } from "./useToast";
 
@@ -43,7 +51,8 @@ interface FileListProps {
   /** Group by guide section (true) vs the folder tree. */
   grouped: boolean;
   onToggleGrouped: () => void;
-  /** Batch mark/unmark backing a section's Reviewed checkbox. */
+  /** Batch mark/unmark backing a section's Reviewed checkbox and a
+   * folder's right-click menu. */
   onSetFilesReviewed: (paths: readonly string[], reviewed: boolean) => void;
 }
 
@@ -194,17 +203,23 @@ function FolderRow({
   dir,
   depth,
   collapsed,
+  menuOpen,
   openCounts,
   reviewStates,
   onToggle,
+  onOpenMenu,
 }: {
   dir: FileTreeDir;
   depth: number;
   collapsed: boolean;
+  /** Its right-click menu is showing: the row stays highlighted. */
+  menuOpen: boolean;
   openCounts: ReadonlyMap<string, number>;
   reviewStates: ReadonlyMap<string, FileReviewState>;
   /** `deep`: ⌥-click, which also toggles every folder inside. */
   onToggle: (deep: boolean) => void;
+  /** Right-click, at these viewport coordinates. */
+  onOpenMenu: (x: number, y: number) => void;
 }) {
   const totals = dirTotals(dir, openCounts, reviewStates);
   return (
@@ -212,12 +227,26 @@ function FolderRow({
       <button
         type="button"
         className={
-          "file-row tree-row folder-row" + (totals.allReviewed ? " reviewed" : "")
+          "file-row tree-row folder-row" +
+          (totals.allReviewed ? " reviewed" : "") +
+          (menuOpen ? " menu-open" : "")
         }
         style={treeIndent(depth)}
         aria-expanded={!collapsed}
-        title={`${dir.path}/ (${totals.files} ${totals.files === 1 ? "file" : "files"})\n⌥-click to ${collapsed ? "expand" : "collapse"} every folder inside too`}
+        aria-haspopup="menu"
+        title={`${dir.path}/ (${totals.files} ${totals.files === 1 ? "file" : "files"})\n⌥-click to ${collapsed ? "expand" : "collapse"} every folder inside too\nRight-click to mark every file inside viewed`}
         onClick={(event) => onToggle(event.altKey)}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          // The keyboard's menu key reports no pointer position: open
+          // under the row instead.
+          const keyboard = event.clientX === 0 && event.clientY === 0;
+          const row = event.currentTarget.getBoundingClientRect();
+          onOpenMenu(
+            keyboard ? row.left + 24 : event.clientX,
+            keyboard ? row.bottom : event.clientY,
+          );
+        }}
       >
         <span className="folder-toggle">
           <Chevron expanded={!collapsed} />
@@ -280,8 +309,17 @@ export function FileList({
   // screen is open; not stored.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const tree = useMemo(() => buildFileTree(summary.files), [summary.files]);
-  const folders = useMemo(() => dirsInDir(tree).map((d) => d.path), [tree]);
-  const anyOpen = folders.some((path) => !collapsed.has(path));
+  const folders = useMemo(() => dirsInDir(tree), [tree]);
+  const anyOpen = folders.some((dir) => !collapsed.has(dir.path));
+  // The folder whose right-click menu is open, and where.
+  const [menu, setMenu] = useState<{ path: string; x: number; y: number } | null>(
+    null,
+  );
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // Looked up afresh, so the menu's choices follow marks made while it is
+  // open and it closes if a refresh removes the folder.
+  const menuDir =
+    menu === null ? undefined : folders.find((dir) => dir.path === menu.path);
 
   const renderRow = (file: FileSummary, depth?: number) => (
     <FileRow
@@ -310,17 +348,44 @@ export function FileList({
           dir={child}
           depth={depth}
           collapsed={isCollapsed}
+          menuOpen={menu?.path === child.path}
           openCounts={openCounts}
           reviewStates={reviewStates}
           onToggle={(deep) =>
             setCollapsed((prev) => toggleCollapsed(prev, child, deep))
           }
+          onOpenMenu={(x, y) => setMenu({ path: child.path, x, y })}
         />,
         ...(isCollapsed ? [] : renderTree(child, depth + 1)),
       ];
     }),
     ...dir.files.map((file) => renderRow(file, depth)),
   ];
+
+  /** A folder's menu: mark while a file inside is not viewed, unmark while
+   * one carries a mark. Both write the per-file marks, nothing else. */
+  const folderMenuItems = (dir: FileTreeDir): ContextMenuItem[] => {
+    const totals = dirTotals(dir, openCounts, reviewStates);
+    const paths = filesInDir(dir).map((f) => f.path);
+    return [
+      ...(totals.allReviewed
+        ? []
+        : [
+            {
+              label: "Mark folder as viewed",
+              onSelect: () => onSetFilesReviewed(paths, true),
+            },
+          ]),
+      ...(totals.anyMarked
+        ? [
+            {
+              label: "Unmark folder as viewed",
+              onSelect: () => onSetFilesReviewed(paths, false),
+            },
+          ]
+        : []),
+    ];
+  };
 
   return (
     <div className="file-list">
@@ -418,7 +483,9 @@ export function FileList({
               <button
                 type="button"
                 className="file-list-action"
-                onClick={() => setCollapsed(new Set(anyOpen ? folders : []))}
+                onClick={() =>
+                  setCollapsed(new Set(anyOpen ? folders.map((d) => d.path) : []))
+                }
               >
                 {anyOpen ? "Collapse all" : "Expand all"}
               </button>
@@ -426,6 +493,15 @@ export function FileList({
           )}
           <ul>{renderTree(tree, 0)}</ul>
         </>
+      )}
+      {menu !== null && menuDir !== undefined && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          label={`${menuDir.path}/`}
+          items={folderMenuItems(menuDir)}
+          onClose={closeMenu}
+        />
       )}
       {toast !== null && <Toast {...toast} />}
     </div>

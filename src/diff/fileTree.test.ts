@@ -108,6 +108,7 @@ describe("dirTotals", () => {
       openComments: 3,
       allReviewed: false,
       anyChanged: false,
+      anyMarked: false,
     });
     expect(dirTotals(dir(root, "src/diff"), openCounts, states).openComments).toBe(2);
   });
@@ -125,6 +126,17 @@ describe("dirTotals", () => {
     const done = dirTotals(dir(root, "src"), openCounts, states);
     expect(done.allReviewed).toBe(true);
     expect(done.anyChanged).toBe(false);
+  });
+
+  // What a folder's menu offers: marking while a file is not reviewed,
+  // unmarking while a file carries a mark, current or outdated.
+  it("says whether any file inside carries a mark, outdated ones included", () => {
+    const marked = (path: string, states: [string, FileReviewState][]) =>
+      dirTotals(dir(root, path), openCounts, new Map(states)).anyMarked;
+    expect(marked("src", [["docs/x.md", "reviewed"]])).toBe(false);
+    expect(marked("src", [["src/diff/rows.ts", "reviewed"]])).toBe(true);
+    expect(marked("src", [["src/diff/logo.png", "changed"]])).toBe(true);
+    expect(marked("src/diff", [["src/a.ts", "reviewed"]])).toBe(false);
   });
 });
 

@@ -79,6 +79,9 @@ export interface DirTotals {
   allReviewed: boolean;
   /** A file inside changed after it was marked reviewed. */
   anyChanged: boolean;
+  /** A file inside carries a reviewed mark, current or outdated: there is
+   * something to unmark. */
+  anyMarked: boolean;
 }
 
 export function dirTotals(
@@ -96,6 +99,7 @@ export function dirTotals(
     openComments: sum((f) => openCounts.get(f.path) ?? 0),
     allReviewed: files.every((f) => reviewStates.get(f.path) === "reviewed"),
     anyChanged: files.some((f) => reviewStates.get(f.path) === "changed"),
+    anyMarked: files.some((f) => reviewStates.has(f.path)),
   };
 }
 

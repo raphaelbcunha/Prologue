@@ -348,6 +348,21 @@
   height: 18px;
 }
 
+:root[data-ui="web"] .context-menu {
+  border-color: var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-app);
+}
+
+:root[data-ui="web"] .context-menu-item {
+  color: var(--text);
+}
+
+:root[data-ui="web"] .context-menu-item:hover,
+:root[data-ui="web"] .context-menu-item:focus-visible {
+  background: var(--amp-accent);
+}
+
 /* Amp's micro-headers: small mono caps. */
 :root[data-ui="web"] .file-list-header {
   padding: 0 8px 8px;
@@ -364,7 +379,8 @@
 }
 
 :root[data-ui="web"] .file-row:hover,
-:root[data-ui="web"] .file-row.selected {
+:root[data-ui="web"] .file-row.selected,
+:root[data-ui="web"] .file-row.menu-open {
   background: var(--amp-accent);
   box-shadow: none;
 }

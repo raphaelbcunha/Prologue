@@ -692,7 +692,8 @@ body.sidebar-resizing * {
 
 /* Warm highlight + 3px orange ribbon bookmark on the left edge. */
 .file-row:hover,
-.file-row.selected {
+.file-row.selected,
+.file-row.menu-open {
   background: var(--surface-selected);
   box-shadow: inset 3px 0 0 var(--accent);
 }
@@ -808,8 +809,43 @@ body.sidebar-resizing * {
   font-weight: 600;
 }
 
-.folder-row:hover .folder-name {
+.folder-row:hover .folder-name,
+.folder-row.menu-open .folder-name {
   color: var(--text);
+}
+
+/* Right-click menu (a folder's "Mark folder as viewed"): floats at the
+   pointer, styled like the branch-select menu. */
+.context-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-menu);
+}
+
+.context-menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.context-menu-item:hover,
+.context-menu-item:focus-visible {
+  background: var(--bg-well);
+  outline: none;
 }
 
 /* Collapse all / Expand all, above the tree. */
