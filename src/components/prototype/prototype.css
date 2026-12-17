@@ -1,0 +1,132 @@
+/* PROTOTYPE (throwaway): see variant.ts. */
+
+/* The sidebar row's left padding and badge size, which the Amp web theme
+   makes smaller: indentation and the guide lines are derived from them. */
+.file-list {
+  --proto-pad: 10px;
+  --proto-badge: 20px;
+  --proto-step: 16px;
+}
+
+:root[data-ui="web"] .file-list {
+  --proto-pad: 8px;
+  --proto-badge: 18px;
+  --proto-step: 14px;
+}
+
+/* One hairline per level of nesting, under the parent's chevron. */
+.proto-row {
+  position: relative;
+}
+
+.proto-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--proto-pad) + var(--proto-badge) / 2 - 0.5px);
+  width: calc(var(--depth, 0) * var(--proto-step));
+  background: repeating-linear-gradient(
+    to right,
+    var(--border) 0 1px,
+    transparent 1px var(--proto-step)
+  );
+  pointer-events: none;
+}
+
+.proto-toggle {
+  flex: none;
+  width: var(--proto-badge);
+  height: var(--proto-badge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+/* Names, not paths: truncate at the end, unlike today's rtl rows. */
+.file-row .file-path.proto-name {
+  direction: ltr;
+}
+
+.proto-dir-name {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.proto-dir:hover .proto-dir-name {
+  color: var(--text);
+}
+
+.proto-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--proto-pad) 6px;
+}
+
+.proto-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.proto-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* The switcher: a dark pill no part of Prologue looks like. */
+.proto-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #17171c;
+  color: #fff;
+  font: 500 12px/1 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+.proto-switcher button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.proto-switcher button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.proto-switcher-label {
+  min-width: 210px;
+  padding: 0 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.proto-switcher-tag {
+  margin-right: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f6a33c;
+  color: #17171c;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

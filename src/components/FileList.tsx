@@ -9,6 +9,10 @@ import type { ResolvedGuideSection } from "../diff/guideOrder";
 import { splitInlineCode } from "../diff/inlineCode";
 import { useCopyPath } from "./useCopyPath";
 import { Toast } from "./useToast";
+// PROTOTYPE: folder-collapse variants of this list (prototype/variant.ts).
+import { FolderVariant } from "./prototype/FolderVariant";
+import { PrototypeSwitcher } from "./prototype/PrototypeSwitcher";
+import { PROTOTYPE, useVariant } from "./prototype/variant";
 
 const STATUS_LABELS: Record<FileStatus, string> = {
   added: "A",
@@ -152,6 +156,7 @@ export function FileList({
   // Purely visual: the ribbon bookmark on the row last clicked.
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const { toast, copyPath } = useCopyPath(repoPath);
+  const variant = useVariant();
   const reviewedCount = summary.files.filter(
     (f) => reviewStates.get(f.path) === "reviewed",
   ).length;
@@ -260,9 +265,24 @@ export function FileList({
             );
           })}
         </ol>
-      ) : (
+      ) : variant === "flat" ? (
         <ul>{summary.files.map(renderRow)}</ul>
+      ) : (
+        <FolderVariant
+          key={variant}
+          variant={variant}
+          files={summary.files}
+          openCounts={openCounts}
+          reviewStates={reviewStates}
+          selectedPath={selectedPath}
+          onSelect={(path) => {
+            setSelectedPath(path);
+            onSelect(path);
+          }}
+          onCopyPath={copyPath}
+        />
       )}
+      {PROTOTYPE && <PrototypeSwitcher />}
       {toast !== null && <Toast {...toast} />}
     </div>
   );

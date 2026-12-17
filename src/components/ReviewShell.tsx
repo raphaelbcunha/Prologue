@@ -15,6 +15,8 @@ import { AmpSentContext, useAmpSend } from "./useAmpSend";
 import { isTauri } from "../platform";
 import { FileJump } from "./FileJump";
 import { FileList } from "./FileList";
+import { orderedFiles } from "./prototype/folderTree";
+import { useVariant } from "./prototype/variant";
 import { GuideButton } from "./GuideButton";
 import { ModeToggle } from "./ModeToggle";
 import { OrphanedComments } from "./OrphanedComments";
@@ -180,6 +182,7 @@ export function ReviewShell({
     onCreateReviewComment,
   } = useCommentMutations(session);
   const sidebar = useResizableSidebar();
+  const variant = useVariant();
 
   const [addingReviewComment, setAddingReviewComment] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
@@ -301,13 +304,17 @@ export function ReviewShell({
    * the non-guide path untouched. */
   const displaySummary = useMemo(() => {
     if (view === null || !guideState.grouped || guideState.sections === null) {
-      return view?.summary ?? null;
+      // PROTOTYPE: a folder variant lists folders before files, so the diff
+      // pane follows that order too.
+      return view === null || variant === "flat"
+        ? (view?.summary ?? null)
+        : { ...view.summary, files: orderedFiles(view.summary.files, variant) };
     }
     return {
       ...view.summary,
       files: guideOrderedFiles(guideState.sections),
     };
-  }, [view, guideState.grouped, guideState.sections]);
+  }, [view, guideState.grouped, guideState.sections, variant]);
 
   /** What the Export button would export: the displayed diff's pinned params
    * plus its active review; null (disabled) when there is neither. */
