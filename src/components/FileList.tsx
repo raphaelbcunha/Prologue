@@ -26,6 +26,7 @@ import { splitInlineCode } from "../diff/inlineCode";
 import { Chevron } from "./Chevron";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { useCopyPath } from "./useCopyPath";
+import { useLongPress } from "./useLongPress";
 import { Toast } from "./useToast";
 
 const STATUS_LABELS: Record<FileStatus, string> = {
@@ -218,10 +219,12 @@ function FolderRow({
   reviewStates: ReadonlyMap<string, FileReviewState>;
   /** `deep`: ⌥-click, which also toggles every folder inside. */
   onToggle: (deep: boolean) => void;
-  /** Right-click, at these viewport coordinates. */
+  /** Right-click or, on a touch screen, long press, at these viewport
+   * coordinates. */
   onOpenMenu: (x: number, y: number) => void;
 }) {
   const totals = dirTotals(dir, openCounts, reviewStates);
+  const longPress = useLongPress(onOpenMenu);
   return (
     <li>
       <button
@@ -236,6 +239,7 @@ function FolderRow({
         aria-haspopup="menu"
         title={`${dir.path}/ (${totals.files} ${totals.files === 1 ? "file" : "files"})\n⌥-click to ${collapsed ? "expand" : "collapse"} every folder inside too\nRight-click to mark every file inside viewed`}
         onClick={(event) => onToggle(event.altKey)}
+        {...longPress}
         onContextMenu={(event) => {
           event.preventDefault();
           // The keyboard's menu key reports no pointer position: open

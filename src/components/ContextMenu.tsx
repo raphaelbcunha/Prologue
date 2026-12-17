@@ -10,8 +10,9 @@ export interface ContextMenuItem {
 const EDGE = 6;
 
 /**
- * A menu opened by right-clicking something, at the pointer (`x`, `y` in
- * viewport coordinates), moved as needed to stay inside the window. It closes
+ * A menu opened by right-clicking or long-pressing something, at the
+ * pointer (`x`, `y` in viewport coordinates), moved as needed to stay
+ * inside the window. It closes
  * on a choice, Escape, Tab, a press anywhere else, or when the page under it
  * scrolls or resizes. ↑/↓ move between items; the first has focus on open.
  */
