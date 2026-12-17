@@ -81,7 +81,12 @@ pub fn open_git_repo(path: &str) -> Result<Repository, String> {
     if !repo_path.is_dir() {
         return Err(format!("Not a directory: {path}"));
     }
-    Repository::open(repo_path).map_err(|_| format!("Not a git repository: {path}"))
+    Repository::open(repo_path).map_err(|e| match e.code() {
+        git2::ErrorCode::NotFound => format!("Not a git repository: {path}"),
+        // A repository is there, but libgit2 cannot read it (a format or
+        // extension it does not support, a broken config): say why.
+        _ => format!("Cannot open the git repository at {path}: {}", e.message()),
+    })
 }
 
 /// Validate that `path` points to a local git repository and return its identity.
@@ -308,6 +313,20 @@ mod tests {
         let shas: Vec<&str> = commits.iter().map(|c| c.sha.as_str()).collect();
         assert_eq!(shas, [tip.to_string().as_str()]);
         assert_eq!(shas[0].len(), 64, "a SHA-256 id is 64 hex digits");
+    }
+
+    /// A repository git2 finds but cannot read is not "not a repository":
+    /// that message hid an unsupported object format for a long time.
+    #[test]
+    fn open_repo_says_why_a_repository_cannot_be_read() {
+        let fixture = FixtureRepo::new();
+        let mut config = fixture.repo.config().unwrap();
+        config.set_i32("core.repositoryformatversion", 1).unwrap();
+        config.set_str("extensions.objectformat", "sha512").unwrap();
+
+        let err = open_repo(fixture.path()).unwrap_err();
+        assert!(!err.starts_with("Not a git repository"), "{err}");
+        assert!(err.contains(&fixture.path()) && err.contains("sha512"), "{err}");
     }
 
     #[test]

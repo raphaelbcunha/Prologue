@@ -33,8 +33,11 @@ impl ReviewRef {
 /// checked-out branch. A detached checkout yields `HEAD` — the name the app
 /// files a detached checkout's review under.
 pub fn repo_and_branch(start: &Path) -> Result<(PathBuf, String), String> {
-    let repo = git2::Repository::discover(start)
-        .map_err(|_| format!("Not inside a git repository: {}", start.display()))?;
+    let repo = git2::Repository::discover(start).map_err(|e| match e.code() {
+        git2::ErrorCode::NotFound => format!("Not inside a git repository: {}", start.display()),
+        // A repository is there, but libgit2 cannot read it: say why.
+        _ => format!("Cannot open the git repository at {}: {}", start.display(), e.message()),
+    })?;
     let workdir = repo
         .workdir()
         .ok_or("This is a bare repository — no working tree to review")?
@@ -201,6 +204,19 @@ mod tests {
 
         let outside = tempfile::tempdir().unwrap();
         assert!(repo_and_branch(outside.path()).is_err());
+    }
+
+    #[test]
+    fn repo_and_branch_says_why_a_repository_cannot_be_read() {
+        let fixture = FixtureRepo::new();
+        fixture.commit_file("a.txt", "one\n", "initial");
+        let mut config = fixture.repo.config().unwrap();
+        config.set_i32("core.repositoryformatversion", 1).unwrap();
+        config.set_str("extensions.objectformat", "sha512").unwrap();
+
+        let err = repo_and_branch(fixture.dir.path()).unwrap_err();
+        assert!(!err.starts_with("Not inside a git repository"), "{err}");
+        assert!(err.contains("sha512"), "{err}");
     }
 
     #[test]
