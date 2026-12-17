@@ -753,6 +753,86 @@ body.sidebar-resizing * {
   color: var(--text-muted);
 }
 
+/* Folder tree: the sidebar's files nested under collapsible folders. Each
+   level moves a row --tree-step to the right of the row's own left padding
+   (--tree-pad). */
+.file-list {
+  --tree-pad: 10px;
+  --tree-step: 14px;
+}
+
+.tree-row {
+  position: relative;
+}
+
+/* Guide lines: one hairline per level of nesting, under the chevron of the
+   folder each level belongs to. */
+.tree-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* The chevron's centre: see .folder-toggle. */
+  left: calc(var(--tree-pad) + 3.5px);
+  width: calc(var(--depth, 0) * var(--tree-step));
+  background: repeating-linear-gradient(
+    to right,
+    var(--border) 0 1px,
+    transparent 1px var(--tree-step)
+  );
+  pointer-events: none;
+}
+
+/* Only as wide as the chevron, and pulled out by the blank edge of its 12px
+   box, so the drawn chevron starts where the row's padding ends: the same
+   left edge as a file's status badge. As tall as a badge, so folder and
+   file rows are the same height. */
+.folder-toggle {
+  flex: none;
+  width: 12px;
+  height: 20px;
+  margin: 0 -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+/* A name, not a path: truncated at the end, unlike the rtl path rows. */
+.file-row .file-path.file-name {
+  direction: ltr;
+}
+
+.folder-name {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.folder-row:hover .folder-name {
+  color: var(--text);
+}
+
+/* Collapse all / Expand all, above the tree. */
+.file-list-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--tree-pad) 6px;
+}
+
+.file-list-action {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.file-list-action:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .file-counts {
   flex: none;
   display: inline-flex;

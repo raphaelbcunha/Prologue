@@ -15,6 +15,7 @@ import { AmpSentContext, useAmpSend } from "./useAmpSend";
 import { isTauri } from "../platform";
 import { FileJump } from "./FileJump";
 import { FileList } from "./FileList";
+import { treeOrderedFiles } from "../diff/fileTree";
 import { GuideButton } from "./GuideButton";
 import { ModeToggle } from "./ModeToggle";
 import { OrphanedComments } from "./OrphanedComments";
@@ -294,19 +295,20 @@ export function ReviewShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [canJump, showArchive, showHelp]);
 
-  /** The summary the diff pane (and ⌘P) displays: while the guide view is
-   * active, the same files reordered to follow the sidebar's section order —
-   * both derive from useGuide's resolved sections, so the panes can never
-   * disagree. Identical to `view.summary` (same object) otherwise, keeping
-   * the non-guide path untouched. */
+  /** The summary the diff pane (and ⌘P) displays: the same files reordered
+   * to follow the sidebar. While the guide view is active that is its
+   * section order, from useGuide's resolved sections; otherwise the folder
+   * tree's order, folders before files. Each pane derives from the same
+   * ordering as the sidebar, so the two can never disagree. */
   const displaySummary = useMemo(() => {
-    if (view === null || !guideState.grouped || guideState.sections === null) {
-      return view?.summary ?? null;
+    if (view === null) {
+      return null;
     }
-    return {
-      ...view.summary,
-      files: guideOrderedFiles(guideState.sections),
-    };
+    const files =
+      guideState.grouped && guideState.sections !== null
+        ? guideOrderedFiles(guideState.sections)
+        : treeOrderedFiles(view.summary.files);
+    return { ...view.summary, files };
   }, [view, guideState.grouped, guideState.sections]);
 
   /** What the Export button would export: the displayed diff's pinned params

@@ -244,7 +244,7 @@
   box-shadow: none;
 }
 
-/* Segmented controls (mode, whitespace, Guide/A–Z): a muted track whose
+/* Segmented controls (mode, whitespace, Guide/Files): a muted track whose
    selected segment lifts to the page color, as in Amp's tab switchers. */
 :root[data-ui="web"] .mode-toggle,
 :root[data-ui="web"] .view-toggle {
@@ -339,6 +339,13 @@
 
 :root[data-ui="web"] .file-list {
   padding: 12px 8px;
+  /* The folder tree follows this theme's smaller rows. */
+  --tree-pad: 8px;
+  --tree-step: 12px;
+}
+
+:root[data-ui="web"] .folder-toggle {
+  height: 18px;
 }
 
 /* Amp's micro-headers: small mono caps. */
