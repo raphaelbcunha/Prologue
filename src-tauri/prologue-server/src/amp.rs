@@ -168,7 +168,7 @@ pub const PLUGIN_UPDATE_MESSAGE: &str =
     "Update my Prologue Amp plugin to the latest version: clone the plugin repository it is \
      installed in (my personal plugins, unless it is a workspace plugin), replace its `prologue` \
      directory with `amp-plugin/prologue` from the main branch of \
-     https://github.com/skylerkatz/prologue, commit, and push. Then reload plugins.";
+     https://github.com/raphaelbcunha/prologue, commit, and push. Then reload plugins.";
 
 impl AmpSink {
     /// Ask the plugin to add [`PLUGIN_UPDATE_MESSAGE`] to the thread. The

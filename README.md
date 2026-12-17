@@ -21,7 +21,7 @@ The plugin only runs in orbs, and each orb starts fresh, so install it as a
 personal plugin (or, for a team, a workspace plugin):
 
 ```sh
-git clone https://github.com/skylerkatz/prologue
+git clone https://github.com/raphaelbcunha/prologue
 amp clone user-plugins my-plugins
 cp -R prologue/amp-plugin/prologue my-plugins/
 cd my-plugins && git add prologue && git commit -m "Add Prologue" && git push
@@ -53,12 +53,13 @@ installed instead).
 
 ## How the plugin runs Prologue
 
-- It downloads the bundle for the orb's architecture from the newest `v*`
-  release that carries it: `prologue-web-x86_64-linux.tar.gz` or
+- It downloads the bundle for the orb's architecture from the newest release
+  of this fork that carries it: `prologue-web-x86_64-linux.tar.gz` or
   `prologue-web-aarch64-linux.tar.gz` (ARM64). Each contains `prologue-server`,
   the `prologue` CLI, and the built UI. The plugin verifies the bundle against
-  its `.sha256` and caches it. Set `PROLOGUE_CHANNEL=main` to follow every push
-  to main instead.
+  its `.sha256` and caches it. This fork publishes a build for every push to
+  main and no `v*` releases, so the plugin follows main; set
+  `PROLOGUE_CHANNEL=release` to install only `v*` releases.
 - Set `PROLOGUE_DEFAULT_BASE` (for example `origin/production`) as a
   workspace or project environment variable to review against that ref
   without asking. A base remembered for the project still wins, and
