@@ -327,7 +327,11 @@ pub fn import_replies_impl(
 /// expanded to its full SHA. Ref names and revision expressions are refused:
 /// the field records which commit answered the comment, nothing else.
 fn resolve_sha(repo: &git2::Repository, sha: &str) -> Result<String, String> {
-    if !(4..=40).contains(&sha.len()) || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
+    let full_len = match repo.object_format() {
+        git2::ObjectFormat::Sha1 => 40,
+        git2::ObjectFormat::Sha256 => 64,
+    };
+    if !(4..=full_len).contains(&sha.len()) || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(format!("'{sha}' is not a commit SHA"));
     }
     diff::resolve_commit(repo, sha).map(|c| c.id().to_string()).map_err(|_| {
@@ -490,9 +494,12 @@ Revised:
     }
 
     fn setup() -> Setup {
+        setup_in(FixtureRepo::standard_review_fixture())
+    }
+
+    fn setup_in(fixture: FixtureRepo) -> Setup {
         let dir = tempfile::tempdir().unwrap();
         let conn = test_db(&dir);
-        let fixture = FixtureRepo::standard_review_fixture();
         let review =
             open_review_impl(&conn, &fixture.path(), "feature", "main", DiffMode::Committed)
                 .unwrap();
@@ -563,6 +570,29 @@ Revised:
         assert!(again.replies.is_empty());
         assert_eq!(again.skipped[0].reason, "already imported");
         assert_eq!(count(&s.conn), 1);
+    }
+
+    #[test]
+    fn a_full_commit_id_is_as_long_as_the_repositorys_object_format() {
+        let s = setup_in(FixtureRepo::sha256_review_fixture());
+        let full = s.fixture.commit_file("code.txt", "renamed\n", "rename").to_string();
+        assert_eq!(full.len(), 64);
+        let b = replies_json(
+            s.review.id,
+            &format!("{{\"id\": {}, \"body\": \"renamed it\", \"sha\": \"{full}\"}}", s.c1.id),
+        );
+        let report = import_replies_impl(&s.conn, &s.review, &b, "agent", false).unwrap();
+        let reply = get_comment(&s.conn, report.replies[0].reply_id.unwrap()).unwrap();
+        assert_eq!(reply.commit_sha, full);
+
+        // 64 hex digits are too long to be a commit id in a SHA-1 repository.
+        let s = setup();
+        let b = replies_json(
+            s.review.id,
+            &format!("{{\"id\": {}, \"body\": \"x\", \"sha\": \"{full}\"}}", s.c1.id),
+        );
+        let err = import_replies_impl(&s.conn, &s.review, &b, "agent", false).unwrap_err();
+        assert!(err.contains("is not a commit SHA"), "{err}");
     }
 
     #[test]
