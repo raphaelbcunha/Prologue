@@ -1,17 +1,17 @@
 /* PROTOTYPE (throwaway): see variant.ts. */
 
-/* The sidebar row's left padding and badge size, which the Amp web theme
-   makes smaller: indentation and the guide lines are derived from them. */
+/* The sidebar row's left padding and badge height, which the Amp web theme
+   makes smaller, and how far each level of nesting moves a row right. */
 .file-list {
   --proto-pad: 10px;
   --proto-badge: 20px;
-  --proto-step: 16px;
+  --proto-step: 14px;
 }
 
 :root[data-ui="web"] .file-list {
   --proto-pad: 8px;
   --proto-badge: 18px;
-  --proto-step: 14px;
+  --proto-step: 12px;
 }
 
 /* One hairline per level of nesting, under the parent's chevron. */
@@ -24,7 +24,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--proto-pad) + var(--proto-badge) / 2 - 0.5px);
+  /* The centre of the chevron: see .proto-toggle. */
+  left: calc(var(--proto-pad) + 3.5px);
   width: calc(var(--depth, 0) * var(--proto-step));
   background: repeating-linear-gradient(
     to right,
@@ -34,10 +35,14 @@
   pointer-events: none;
 }
 
+/* Only as wide as the chevron, and pulled out by the blank edge of its
+   12px box, so the drawn chevron starts where a row's padding ends: at the
+   same left edge as a file's status badge. */
 .proto-toggle {
   flex: none;
-  width: var(--proto-badge);
+  width: 12px;
   height: var(--proto-badge);
+  margin: 0 -2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
